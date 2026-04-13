@@ -1,0 +1,22 @@
+services:
+    -
+        class: PHPNomad\PhpstanRules\Services\ClassTypeResolver
+
+rules:
+    - PHPNomad\PhpstanRules\Rules\Models\ModelsMustBeFinalRule
+    - PHPNomad\PhpstanRules\Rules\Models\ModelsNoSettersRule
+    - PHPNomad\PhpstanRules\Rules\Models\ModelsNoArrayMethodsRule
+    - PHPNomad\PhpstanRules\Rules\Events\EventsMustImplementRule
+    - PHPNomad\PhpstanRules\Rules\Events\EventsMustBeFinalRule
+    - PHPNomad\PhpstanRules\Rules\Events\EventPropertiesReadonlyRule
+    - PHPNomad\PhpstanRules\Rules\Events\ListenersMustImplementRule
+    - PHPNomad\PhpstanRules\Rules\Facades\FacadesMustExtendRule
+    - PHPNomad\PhpstanRules\Rules\Facades\FacadesMustHaveAbstractInstanceRule
+    - PHPNomad\PhpstanRules\Rules\Di\NoServiceLocatorRule
+    - PHPNomad\PhpstanRules\Rules\Database\NoRawSqlRule
+    - PHPNomad\PhpstanRules\Rules\Console\CommandsMustImplementRule
+    - PHPNomad\PhpstanRules\Rules\Console\HandleReturnsIntRule
+    - PHPNomad\PhpstanRules\Rules\General\NoSingletonInBusinessRule
+    - PHPNomad\PhpstanRules\Rules\General\NoGlobalKeywordRule
+    - PHPNomad\PhpstanRules\Rules\Tasks\TasksMustImplementRule
+    - PHPNomad\PhpstanRules\Rules\Tasks\TaskHandlersMustImplementRule
