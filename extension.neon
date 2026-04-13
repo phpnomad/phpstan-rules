@@ -20,3 +20,15 @@ rules:
     - PHPNomad\PhpstanRules\Rules\General\NoGlobalKeywordRule
     - PHPNomad\PhpstanRules\Rules\Tasks\TasksMustImplementRule
     - PHPNomad\PhpstanRules\Rules\Tasks\TaskHandlersMustImplementRule
+    - PHPNomad\PhpstanRules\Rules\Adapters\AdaptersMustImplementRule
+    - PHPNomad\PhpstanRules\Rules\Di\CanSetContainerMustUseTraitRule
+    - PHPNomad\PhpstanRules\Rules\Initializers\InitializerUseHasInterfacesRule
+    - PHPNomad\PhpstanRules\Rules\Events\ListenerNoBroadcastInHandleRule
+    - PHPNomad\PhpstanRules\Rules\Database\DatastoreTypeHintInterfaceRule
+    - PHPNomad\PhpstanRules\Rules\Database\DatabaseScopeRule
+    - PHPNomad\PhpstanRules\Rules\Controllers\ControllerMustSetStatusRule
+    - PHPNomad\PhpstanRules\Rules\Tasks\TaskDispatchViaStrategyRule
+    - PHPNomad\PhpstanRules\Rules\Cache\NoCacheStrategyInBusinessRule
+    - PHPNomad\PhpstanRules\Rules\Cache\CacheGetMustCatchExceptionRule
+    - PHPNomad\PhpstanRules\Rules\Cache\NoHardcodedTtlRule
+    - PHPNomad\PhpstanRules\Rules\Cache\CacheKeyViaInterfaceRule

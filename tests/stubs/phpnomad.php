@@ -8,6 +8,15 @@ namespace PHPNomad\Datastore\Interfaces {
     interface Datastore
     {
     }
+
+    interface ModelAdapter
+    {
+        /** @param array<string, mixed> $array */
+        public function toModel(array $array): DataModel;
+
+        /** @return array<string, mixed> */
+        public function toArray(DataModel $model): array;
+    }
 }
 
 namespace PHPNomad\Events\Interfaces {
@@ -29,6 +38,13 @@ namespace PHPNomad\Events\Interfaces {
     interface HasEventBindings
     {
         public function getEventBindings(): array;
+    }
+
+    interface EventStrategy
+    {
+        public function broadcast(Event $event): void;
+
+        public function attach(string $event, callable $action, ?int $priority = null): void;
     }
 }
 
@@ -70,6 +86,13 @@ namespace PHPNomad\Tasks\Interfaces {
     interface HasTaskHandlers
     {
         public function getTaskHandlers(): array;
+    }
+
+    interface TaskStrategy
+    {
+        public function dispatch(Task $task): void;
+
+        public function attach(string $task, callable $action, ?int $priority = null): void;
     }
 }
 
@@ -171,10 +194,71 @@ namespace PHPNomad\Cache\Interfaces {
 
         public function clear(): void;
     }
+
+    interface HasCacheKey
+    {
+        /** @param array<string, mixed> $context */
+        public function getCacheKey(array $context): string;
+    }
+}
+
+namespace PHPNomad\Cache\Exceptions {
+    class CachedItemNotFoundException extends \Exception
+    {
+    }
+}
+
+namespace PHPNomad\Database\Interfaces {
+    interface QueryBuilder
+    {
+        public function select(string $field, string ...$fields): static;
+
+        public function build(): string;
+    }
+
+    interface ClauseBuilder
+    {
+        /** @param mixed $values */
+        public function where(string $field, string $operator, ...$values): static;
+
+        public function build(): string;
+    }
+
+    interface QueryStrategy
+    {
+        /** @return array<int, array<string, mixed>> */
+        public function query(QueryBuilder $builder): array;
+    }
 }
 
 namespace PHPNomad\Database\Abstracts {
     abstract class Table
+    {
+    }
+}
+
+namespace PHPNomad\Http\Interfaces {
+    interface Request
+    {
+        /** @return mixed */
+        public function getParam(string $name): mixed;
+    }
+
+    interface Response
+    {
+        public function setStatus(int $code): static;
+
+        public function setError(string $message, int $code = 400): static;
+
+        /** @param mixed $data */
+        public function setJson(mixed $data): static;
+
+        public function setBody(string $body): static;
+    }
+}
+
+namespace PHPNomad\Loader\Traits {
+    trait CanLoadInitializers
     {
     }
 }
