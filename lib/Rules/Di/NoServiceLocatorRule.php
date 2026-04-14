@@ -9,6 +9,7 @@ use PHPNomad\PhpstanRules\Services\ClassTypeResolver;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPNomad\PhpstanRules\Enums\ClassType;
 use PHPStan\Type\ObjectType;
 
 /**
@@ -53,6 +54,10 @@ class NoServiceLocatorRule implements Rule
         }
 
         if ($this->resolver->isInitializer($classReflection)) {
+            return [];
+        }
+
+        if ($this->resolver->resolve($classReflection) === ClassType::Facade) {
             return [];
         }
 

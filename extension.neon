@@ -23,7 +23,6 @@ rules:
     - PHPNomad\PhpstanRules\Rules\Adapters\AdaptersMustImplementRule
     - PHPNomad\PhpstanRules\Rules\Di\CanSetContainerMustUseTraitRule
     - PHPNomad\PhpstanRules\Rules\Initializers\InitializerUseHasInterfacesRule
-    - PHPNomad\PhpstanRules\Rules\Events\ListenerNoBroadcastInHandleRule
     - PHPNomad\PhpstanRules\Rules\Database\DatastoreTypeHintInterfaceRule
     - PHPNomad\PhpstanRules\Rules\Database\DatabaseScopeRule
     - PHPNomad\PhpstanRules\Rules\Controllers\ControllerMustSetStatusRule

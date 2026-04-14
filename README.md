@@ -43,7 +43,6 @@ includes:
 | `phpnomad.event.notFinal` | Event classes should be declared `final`. |
 | `phpnomad.event.notReadonly` | Event properties and promoted constructor parameters should be `readonly`. |
 | `phpnomad.listener.notImplementing` | Classes in `Listeners` namespaces or named `*Listener` must implement `CanHandle`. |
-| `phpnomad.listener.broadcastInHandle` | Listeners must not call `EventStrategy::broadcast()` from within their `handle()` method. Prevents infinite loops. |
 
 ### DI / Container
 
