@@ -27,7 +27,8 @@
             "PHPNomad\\PhpstanRules\\Tests\\": "tests/"
         },
         "classmap": [
-            "tests/stubs/"
+            "tests/stubs/",
+            "tests/Rules/StackElevator/data/"
         ]
     },
     "extra": {

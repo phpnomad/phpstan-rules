@@ -109,6 +109,49 @@ includes:
 | `phpnomad.general.singletonInBusiness` | `::instance()` singleton calls must not be used outside of Facade classes. Use dependency injection. |
 | `phpnomad.general.globalKeyword` | The `global` keyword must not be used. Use dependency injection. |
 
+### Stack Elevator (layer purity)
+
+Enforces the Stack Elevator doctrine (Novatorius coding standards KB:
+`initiatives-nomadic-development-coding-standards-the-stack-elevator`): code is layered Core (pure business
+concepts) → Service (implementation logic) → Platform (system integration), and dependencies only
+point upward (Platform → Service → Core). Layers are marked by namespace segments; because a layer
+name can also appear as a domain name (e.g. `Novatorius\Quartermaster\Platform\Core\...`), the
+**last** matching segment in a namespace determines its layer.
+
+| Identifier | Description |
+|---|---|
+| `phpnomad.stackElevator.coreDependsOnService` | Core-layer code must not import or reference Service-layer symbols. |
+| `phpnomad.stackElevator.coreDependsOnPlatform` | Core-layer code must not import or reference Platform-layer symbols. |
+| `phpnomad.stackElevator.coreDenylist` | Core-layer code must not reference denylisted third-party namespaces. |
+| `phpnomad.stackElevator.serviceDependsOnPlatform` | Service-layer code must not import or reference Platform-layer symbols. |
+| `phpnomad.stackElevator.serviceDenylist` | Service-layer code must not reference denylisted third-party namespaces. |
+
+Checked references: `use` statements, extends/implements, trait uses, property/parameter/return
+types, instantiations, static calls and constant fetches, `instanceof`, `catch` types, attributes,
+and fully qualified function calls. Doc-block-only references are not checked.
+
+All settings are configurable via `phpstan.neon` (defaults shown):
+
+```neon
+parameters:
+    phpNomadStackElevator:
+        checkCoreLayer: true
+        checkServiceLayer: true
+        namespaceRoots:            # vendor roots the convention applies to
+            - Novatorius
+            - PHPNomad
+        coreSegments: [Core]       # namespace segments marking each layer
+        serviceSegments: [Service]
+        platformSegments: [Platform, WordPress, Integration]
+        excludeNamespaces: []      # grandfathered namespace prefixes ("*" wildcards allowed)
+        coreDenylist: []           # third-party prefixes Core may never reference
+        serviceDenylist: []        # third-party prefixes Service may never reference
+```
+
+Existing repos will have violations when first enabling these rules. Grandfather them with
+`excludeNamespaces` (e.g. a composition root such as `Novatorius\Quartermaster\Service`, whose job
+is to wire all layers together) or a PHPStan baseline, then shrink the list over time.
+
 ## Suppressing Rules
 
 Use PHPStan's built-in ignore syntax:
