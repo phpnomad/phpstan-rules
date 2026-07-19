@@ -1,0 +1,57 @@
+parametersSchema:
+    phpNomadStackElevator: structure([
+        checkCoreLayer: bool()
+        checkServiceLayer: bool()
+        namespaceRoots: listOf(string())
+        coreSegments: listOf(string())
+        serviceSegments: listOf(string())
+        platformSegments: listOf(string())
+        excludeNamespaces: listOf(string())
+        coreDenylist: listOf(string())
+        serviceDenylist: listOf(string())
+    ])
+
+parameters:
+    phpNomadStackElevator:
+        checkCoreLayer: true
+        checkServiceLayer: true
+        namespaceRoots:
+            - Novatorius
+            - PHPNomad
+        coreSegments:
+            - Core
+        serviceSegments:
+            - Service
+        platformSegments:
+            - Platform
+            - WordPress
+            - Integration
+        excludeNamespaces: []
+        coreDenylist: []
+        serviceDenylist: []
+
+services:
+    -
+        class: PHPNomad\PhpstanRules\Services\StackElevatorNameExtractor
+    -
+        class: PHPNomad\PhpstanRules\Services\StackElevatorLayerResolver
+        arguments:
+            namespaceRoots: %phpNomadStackElevator.namespaceRoots%
+            coreSegments: %phpNomadStackElevator.coreSegments%
+            serviceSegments: %phpNomadStackElevator.serviceSegments%
+            platformSegments: %phpNomadStackElevator.platformSegments%
+            excludeNamespaces: %phpNomadStackElevator.excludeNamespaces%
+    -
+        class: PHPNomad\PhpstanRules\Rules\StackElevator\CoreLayerPurityRule
+        arguments:
+            enabled: %phpNomadStackElevator.checkCoreLayer%
+            denylist: %phpNomadStackElevator.coreDenylist%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\StackElevator\ServiceLayerPurityRule
+        arguments:
+            enabled: %phpNomadStackElevator.checkServiceLayer%
+            denylist: %phpNomadStackElevator.serviceDenylist%
+        tags:
+            - phpstan.rules.rule

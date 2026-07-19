@@ -130,6 +130,28 @@ Checked references: `use` statements, extends/implements, trait uses, property/p
 types, instantiations, static calls and constant fetches, `instanceof`, `catch` types, attributes,
 and fully qualified function calls. Doc-block-only references are not checked.
 
+#### Adopting layer purity on its own
+
+The Stack Elevator rules live in a self-contained `stack-elevator.neon`. To enforce layer purity
+*without* the rest of the convention ruleset (useful when first onboarding an existing codebase),
+disable the auto-loaded extension for this package and include only the layer-purity file:
+
+```json
+"extra": {
+    "phpstan/extension-installer": {
+        "ignore": ["phpnomad/phpstan-rules"]
+    }
+}
+```
+
+```neon
+includes:
+    - vendor/phpnomad/phpstan-rules/stack-elevator.neon
+```
+
+The full `extension.neon` already includes `stack-elevator.neon`, so the default (all rules)
+behavior is unchanged.
+
 All settings are configurable via `phpstan.neon` (defaults shown):
 
 ```neon
