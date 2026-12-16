@@ -50,6 +50,11 @@ class NoRequestConstructionRuleTest extends RuleTestCase
         ]);
     }
 
+    public function testEntryScriptsMayBuildTheRequest(): void
+    {
+        $this->analyse([__DIR__ . '/data/RequestScript.php'], []);
+    }
+
     public function testRequestImplementationMayBuildItself(): void
     {
         $this->analyse([__DIR__ . '/data/Http/Messages.php'], []);

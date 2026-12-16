@@ -22,7 +22,9 @@ use PHPStan\Rules\RuleErrorBuilder;
  * container, and middleware may have shaped it, for example by setting the
  * authenticated user. A request built from the globals skips all of that and
  * ties the code to one runtime. A Request implementation may build itself,
- * for example in its own fromGlobals().
+ * for example in its own fromGlobals(). Code outside a class, such as a front
+ * controller or a worker entry file that hands the platform its request
+ * factory, is where the request starts, so it passes too.
  *
  * @implements Rule<Node\Expr>
  */
@@ -48,16 +50,16 @@ class NoRequestConstructionRule implements Rule
             return [];
         }
 
-        if (!$node->class instanceof Name) {
+        if (!$node->class instanceof Name || !$scope->isInClass()) {
             return [];
         }
 
-        $classReflection = $scope->isInClass() ? $scope->getClassReflection() : null;
-        if ($this->exemptions->isExempt($classReflection?->getName(), $scope->getNamespace() ?? '', $scope->getFile())) {
+        $classReflection = $scope->getClassReflection();
+        if ($this->exemptions->isExempt($classReflection->getName(), $scope->getNamespace() ?? '', $scope->getFile())) {
             return [];
         }
 
-        if ($classReflection !== null && $this->messages->isRequestClass($classReflection)) {
+        if ($this->messages->isRequestClass($classReflection)) {
             return [];
         }
 
