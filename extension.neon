@@ -10,10 +10,6 @@ includes:
     # mode. Also usable on their own through runtime-state.neon.
     - runtime-state.neon
 
-services:
-    -
-        class: PHPNomad\PhpstanRules\Services\ClassTypeResolver
-
 rules:
     - PHPNomad\PhpstanRules\Rules\Models\ModelsMustBeFinalRule
     - PHPNomad\PhpstanRules\Rules\Models\ModelsNoSettersRule

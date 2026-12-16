@@ -3,10 +3,20 @@ parametersSchema:
         checkMutableStaticProperties: bool()
         checkStaticVariables: bool()
         checkRequestGlobals: bool()
+        checkUnresettableState: bool()
+        checkExit: bool()
+        checkRequestConstruction: bool()
+        checkCapturedHttpMessages: bool()
+        checkConcreteHttpMessages: bool()
+        checkLifecycleFunctions: bool()
         platformNamespaces: listOf(string())
         platformPaths: listOf(string())
         exemptClasses: listOf(string())
         containerTypes: listOf(string())
+        exemptTypes: listOf(string())
+        compositionRoots: listOf(string())
+        registryClasses: listOf(string())
+        lifecycleFunctions: listOf(string())
     ])
 
 parameters:
@@ -14,6 +24,12 @@ parameters:
         checkMutableStaticProperties: true
         checkStaticVariables: true
         checkRequestGlobals: true
+        checkUnresettableState: true
+        checkExit: true
+        checkRequestConstruction: true
+        checkCapturedHttpMessages: true
+        checkConcreteHttpMessages: true
+        checkLifecycleFunctions: true
         platformNamespaces:
             - '*\Integration\*'
             - '*\Platform\*'
@@ -24,8 +40,35 @@ parameters:
         containerTypes:
             - PHPNomad\Di\Interfaces\InstanceProvider
             - Psr\Container\ContainerInterface
+        exemptTypes:
+            - PHPNomad\Datastore\Interfaces\DataModel
+            - PHPNomad\Events\Interfaces\Event
+            - PHPNomad\Tasks\Interfaces\Task
+            - PHPNomad\Console\Interfaces\Command
+            - PHPNomad\Http\Interfaces\Request
+            - PHPNomad\Http\Interfaces\Response
+            - PHPNomad\Facade\Abstracts\Facade
+            - Throwable
+            - PHPNomad\Events\Interfaces\EventStrategy
+            - PHPNomad\Events\Interfaces\ActionBindingStrategy
+            - PHPNomad\Console\Interfaces\ConsoleStrategy
+            - PHPNomad\Rest\Interfaces\RestStrategy
+        compositionRoots:
+            - '*Application'
+            - '*Bootstrapper'
+        registryClasses:
+            - '*Registry'
+        lifecycleFunctions:
+            - register_shutdown_function
+            - fastcgi_finish_request
+            - frankenphp_finish_request
+            - frankenphp_handle_request
 
 services:
+    -
+        class: PHPNomad\PhpstanRules\Services\ClassTypeResolver
+    -
+        class: PHPNomad\PhpstanRules\Services\HttpMessageTypes
     -
         class: PHPNomad\PhpstanRules\Services\RuntimeStateExemptions
         arguments:
@@ -57,5 +100,72 @@ services:
         class: PHPNomad\PhpstanRules\Rules\Runtime\NoRequestGlobalsRule
         arguments:
             enabled: %phpNomadRuntimeState.checkRequestGlobals%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Collectors\InstancePropertyWriteCollector
+        arguments:
+            enabled: %phpNomadRuntimeState.checkUnresettableState%
+            containerTypes: %phpNomadRuntimeState.containerTypes%
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Collectors\ClassLifetimeCollector
+        arguments:
+            enabled: %phpNomadRuntimeState.checkUnresettableState%
+            exemptTypes: %phpNomadRuntimeState.exemptTypes%
+            compositionRoots: %phpNomadRuntimeState.compositionRoots%
+            registryClasses: %phpNomadRuntimeState.registryClasses%
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Collectors\FinallyRestoreCollector
+        arguments:
+            enabled: %phpNomadRuntimeState.checkUnresettableState%
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Collectors\InstantiationCollector
+        arguments:
+            compositionRoots: %phpNomadRuntimeState.compositionRoots%
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoUnresettableStateRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoExitRule
+        arguments:
+            enabled: %phpNomadRuntimeState.checkExit%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoRequestConstructionRule
+        arguments:
+            enabled: %phpNomadRuntimeState.checkRequestConstruction%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Collectors\CapturedHttpMessageCollector
+        arguments:
+            enabled: %phpNomadRuntimeState.checkCapturedHttpMessages%
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoCapturedHttpMessageRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoConcreteHttpMessageRule
+        arguments:
+            enabled: %phpNomadRuntimeState.checkConcreteHttpMessages%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoLifecycleFunctionRule
+        arguments:
+            enabled: %phpNomadRuntimeState.checkLifecycleFunctions%
+            functions: %phpNomadRuntimeState.lifecycleFunctions%
         tags:
             - phpstan.rules.rule

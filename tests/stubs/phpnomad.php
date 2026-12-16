@@ -124,6 +124,11 @@ namespace PHPNomad\Di\Interfaces {
     {
         public function setContainer(InstanceProvider $container): mixed;
     }
+
+    interface CanReset
+    {
+        public function reset(): void;
+    }
 }
 
 namespace PHPNomad\Di\Traits {
