@@ -30,8 +30,9 @@ class NoConcreteHttpMessageRuleTest extends RuleTestCase
 
     public function testFlagsConcreteRequestAndResponseTypes(): void
     {
-        // Passes: the interface as a property type, a parameter type and an
-        // instanceof target, and a union with the interface.
+        // Functions and closures count too. Passes: the interface as a
+        // property type, a parameter type and an instanceof target, and a
+        // union with the interface.
         $this->analyse([__DIR__ . '/data/ConcreteMessages.php'], [
             [
                 'Property typed as Fixture\Runtime\Http\AppResponse cannot hold the pass-through Request and Response a long-running worker binds.',
@@ -51,6 +52,16 @@ class NoConcreteHttpMessageRuleTest extends RuleTestCase
             [
                 'instanceof Fixture\Runtime\Http\AppResponse is false for the pass-through Request and Response a long-running worker binds.',
                 20,
+                self::TIP,
+            ],
+            [
+                'Parameter typed as Fixture\Runtime\Http\AppResponse rejects the pass-through Request and Response a long-running worker binds.',
+                24,
+                self::TIP,
+            ],
+            [
+                'Parameter typed as Fixture\Runtime\Http\AppResponse rejects the pass-through Request and Response a long-running worker binds.',
+                28,
                 self::TIP,
             ],
         ]);

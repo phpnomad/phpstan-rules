@@ -20,3 +20,13 @@ class SecurityHeaders
         return $response instanceof AppResponse || $response instanceof Response;
     }
 }
+
+function sendWith(AppResponse $response): void
+{
+}
+
+$addHeaders = static function (AppResponse $response): AppResponse {
+    return $response;
+};
+
+$passThrough = static fn(Response $response): Response => $response;

@@ -9,7 +9,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\IntersectionType;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
-use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\UnionType;
 use PHPNomad\PhpstanRules\Services\HttpMessageTypes;
@@ -53,7 +53,7 @@ class NoConcreteHttpMessageRule implements Rule
             return [];
         }
 
-        if (!$node instanceof Instanceof_ && !$node instanceof ClassMethod && !$node instanceof Property) {
+        if (!$node instanceof Instanceof_ && !$node instanceof FunctionLike && !$node instanceof Property) {
             return [];
         }
 
@@ -82,8 +82,8 @@ class NoConcreteHttpMessageRule implements Rule
             return $errors;
         }
 
-        if ($node instanceof ClassMethod) {
-            foreach ($node->params as $param) {
+        if ($node instanceof FunctionLike) {
+            foreach ($node->getParams() as $param) {
                 foreach ($this->concreteNames($param->type, $scope) as $class) {
                     $errors[] = $this->error(
                         sprintf('Parameter typed as %s rejects the pass-through Request and Response a long-running worker binds.', $class),
