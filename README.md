@@ -107,7 +107,115 @@ includes:
 | Identifier | Description |
 |---|---|
 | `phpnomad.general.singletonInBusiness` | `::instance()` singleton calls must not be used outside of Facade classes. Use dependency injection. |
-| `phpnomad.general.globalKeyword` | The `global` keyword must not be used. Use dependency injection. |
+| `phpnomad.general.globalKeyword` | The `global` keyword must not be used outside the platform layer. Use dependency injection. |
+
+### Runtime state (long-running runtimes)
+
+A PHPNomad app can run in php-fpm, in WordPress, or in a long-running worker such as FrankenPHP worker
+mode. In a worker, the process lives for thousands of requests. PHPNomad's container builds each object
+once and keeps it for the life of the process. Anything that belongs to one request must not hide in
+static or global state, because the next request would read it.
+
+Per-request state belongs in an object the container manages. That object implements the `CanReset`
+contract from `phpnomad/di` 2.1, and the platform layer calls `Resetter::reset()` between requests so
+the object clears itself. These three rules find the state that skips this path.
+
+| Identifier | Description |
+|---|---|
+| `phpnomad.runtime.mutableStaticProperty` | A static property is written outside its declaration (assignment, array append, `++`, `unset`, or a by-reference argument). |
+| `phpnomad.runtime.staticVariable` | A `static` variable inside a function or method. |
+| `phpnomad.runtime.superglobal` | A read or write of `$_SERVER`, `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, or `$_SESSION` outside the platform layer. |
+| `phpnomad.runtime.globalsArray` | A read or write of `$GLOBALS` outside the platform layer. |
+| `phpnomad.general.globalKeyword` | The `global` keyword. This is the existing rule. It now honors the same exemptions as the runtime rules. |
+
+What passes:
+
+- Constants, and `static` properties that no code writes to after their declaration.
+- `static` closures and `static fn`, which are not static variables.
+- The `WithInstance` trait from `phpnomad/singleton` (its `$instance` property).
+- A static property on a PHPNomad facade (`Facade` subclass or `CanSetContainer` class) named `$instance` or
+  `$container`.
+- Any static property typed as the container (`InstanceProvider` or `Psr\Container\ContainerInterface`).
+
+The mutable static property rule looks at the whole code base. It reports the declaration, and the tip
+names the first write it found. A write in a different class counts. A property declared in a trait is
+checked per using class.
+
+#### Fixing a finding
+
+Move the state into a class and let the container build it. Implement `CanReset` so it clears itself:
+
+```php
+use PHPNomad\Di\Interfaces\CanReset;
+
+final class RequestContext implements CanReset
+{
+    private array $attributes = [];
+
+    public function set(string $key, mixed $value): void
+    {
+        $this->attributes[$key] = $value;
+    }
+
+    public function reset(): void
+    {
+        $this->attributes = [];
+    }
+}
+```
+
+Inject `RequestContext` where you used the static property. Read the current request through the
+PHPNomad `Request` interface instead of a superglobal.
+
+#### Configuring exemptions
+
+The platform layer owns the runtime, so it may use static and global state. By default these count as
+platform code, which matches the Stack Elevator convention:
+
+- Any namespace with an `Integration`, `Platform`, or `WordPress` segment.
+- Any file whose path matches `*-integration/*`, which covers a `phpnomad/*-integration` package.
+
+All settings are optional. Defaults are shown:
+
+```neon
+parameters:
+    phpNomadRuntimeState:
+        checkMutableStaticProperties: true
+        checkStaticVariables: true
+        checkRequestGlobals: true
+        platformNamespaces:        # fnmatch patterns, matched against "\Your\Namespace\"
+            - '*\Integration\*'
+            - '*\Platform\*'
+            - '*\WordPress\*'
+        platformPaths:             # fnmatch patterns, matched against the file path
+            - '*-integration/*'
+        exemptClasses: []          # class names or patterns, for example 'App\Legacy\*'
+        containerTypes:            # property types that count as "the container"
+            - PHPNomad\Di\Interfaces\InstanceProvider
+            - Psr\Container\ContainerInterface
+```
+
+Setting a list replaces the default list, so repeat the defaults you still want. An exempt class skips
+all three rules and the `global` keyword rule.
+
+To run only these rules, ignore the auto-loaded extension and include the one file:
+
+```neon
+includes:
+    - vendor/phpnomad/phpstan-rules/runtime-state.neon
+```
+
+#### Adopting with a baseline
+
+An existing service will have findings on first run. Record them in a baseline, then block new ones:
+
+```bash
+vendor/bin/phpstan analyse --generate-baseline
+```
+
+Include the baseline file in `phpstan.neon`, then remove entries as you move each holder into a
+container-managed `CanReset` object. Each identifier above can also be ignored on a single line with
+`// @phpstan-ignore phpnomad.runtime.staticVariable`.
 
 ### Stack Elevator (layer purity)
 

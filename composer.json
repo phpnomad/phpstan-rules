@@ -28,7 +28,8 @@
         },
         "classmap": [
             "tests/stubs/",
-            "tests/Rules/StackElevator/data/"
+            "tests/Rules/StackElevator/data/",
+            "tests/Rules/Runtime/data/"
         ]
     },
     "extra": {

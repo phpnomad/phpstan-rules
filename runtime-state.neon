@@ -1,0 +1,61 @@
+parametersSchema:
+    phpNomadRuntimeState: structure([
+        checkMutableStaticProperties: bool()
+        checkStaticVariables: bool()
+        checkRequestGlobals: bool()
+        platformNamespaces: listOf(string())
+        platformPaths: listOf(string())
+        exemptClasses: listOf(string())
+        containerTypes: listOf(string())
+    ])
+
+parameters:
+    phpNomadRuntimeState:
+        checkMutableStaticProperties: true
+        checkStaticVariables: true
+        checkRequestGlobals: true
+        platformNamespaces:
+            - '*\Integration\*'
+            - '*\Platform\*'
+            - '*\WordPress\*'
+        platformPaths:
+            - '*-integration/*'
+        exemptClasses: []
+        containerTypes:
+            - PHPNomad\Di\Interfaces\InstanceProvider
+            - Psr\Container\ContainerInterface
+
+services:
+    -
+        class: PHPNomad\PhpstanRules\Services\RuntimeStateExemptions
+        arguments:
+            platformNamespaces: %phpNomadRuntimeState.platformNamespaces%
+            platformPaths: %phpNomadRuntimeState.platformPaths%
+            exemptClasses: %phpNomadRuntimeState.exemptClasses%
+    -
+        class: PHPNomad\PhpstanRules\Collectors\StaticPropertyDeclarationCollector
+        arguments:
+            enabled: %phpNomadRuntimeState.checkMutableStaticProperties%
+            containerTypes: %phpNomadRuntimeState.containerTypes%
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Collectors\StaticPropertyWriteCollector
+        tags:
+            - phpstan.collector
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoMutableStaticPropertyRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoStaticVariableRule
+        arguments:
+            enabled: %phpNomadRuntimeState.checkStaticVariables%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: PHPNomad\PhpstanRules\Rules\Runtime\NoRequestGlobalsRule
+        arguments:
+            enabled: %phpNomadRuntimeState.checkRequestGlobals%
+        tags:
+            - phpstan.rules.rule
