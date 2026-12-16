@@ -6,6 +6,10 @@ includes:
     #         - vendor/phpnomad/phpstan-rules/stack-elevator.neon
     - stack-elevator.neon
 
+    # Runtime-state rules for long-running runtimes such as FrankenPHP worker
+    # mode. Also usable on their own through runtime-state.neon.
+    - runtime-state.neon
+
 services:
     -
         class: PHPNomad\PhpstanRules\Services\ClassTypeResolver
