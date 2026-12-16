@@ -118,7 +118,8 @@ static or global state, because the next request would read it.
 
 Per-request state belongs in an object the container manages. That object implements the `CanReset`
 contract from `phpnomad/di` 2.1, and the platform layer calls `Resetter::reset()` between requests so
-the object clears itself. These three rules find the state that skips this path.
+the object clears itself. These rules find the state that skips this path, and the request handling
+that only works when each request gets a fresh process.
 
 | Identifier | Description |
 |---|---|
@@ -127,6 +128,13 @@ the object clears itself. These three rules find the state that skips this path.
 | `phpnomad.runtime.superglobal` | A read or write of `$_SERVER`, `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, or `$_SESSION` outside the platform layer. |
 | `phpnomad.runtime.globalsArray` | A read or write of `$GLOBALS` outside the platform layer. |
 | `phpnomad.general.globalKeyword` | The `global` keyword. This is the existing rule. It now honors the same exemptions as the runtime rules. |
+| `phpnomad.runtime.unresettableState` | A class the container keeps writes one of its own properties outside the constructor and does not implement `CanReset`. |
+| `phpnomad.runtime.exit` | `exit` or `die` inside a class outside the platform layer. |
+| `phpnomad.runtime.requestFromGlobals` | A call to `::fromGlobals()` or `::createFromGlobals()` outside the platform layer. |
+| `phpnomad.runtime.newRequest` | `new` of a class that implements the PHPNomad `Request` interface, outside the platform layer. |
+| `phpnomad.runtime.capturedHttpMessage` | A class the container keeps stores the `Request` or `Response` it received in its constructor. |
+| `phpnomad.runtime.concreteHttpMessage` | A parameter type, property type, or `instanceof` names a concrete `Request` or `Response` class instead of the interface. |
+| `phpnomad.runtime.lifecycleFunction` | A call to a function that acts on the PHP process, such as `register_shutdown_function()` or `fastcgi_finish_request()`, outside the platform layer. |
 
 What passes:
 
@@ -140,6 +148,57 @@ What passes:
 The mutable static property rule looks at the whole code base. It reports the declaration, and the tip
 names the first write it found. A write in a different class counts. A property declared in a trait is
 checked per using class.
+
+#### State on long-lived services
+
+`phpnomad.runtime.unresettableState` catches the slip that static rules cannot see: a per-request memo
+kept as an ordinary array on a service. The container builds the service once, so in a worker the memo
+fills up across requests and hands one request's answer to the next.
+
+The rule reports a property when all of these hold:
+
+- Code outside the setup methods (`__construct`, `__clone`, `__wakeup`, `__unserialize`, `__set_state`,
+  `setContainer`) writes it. Assignments, `??=`, `++`, array appends, `unset`, and by-reference
+  arguments all count. Writes in a trait count against each class that uses it, and writes in an
+  abstract class count against its concrete subclasses.
+- The class does not implement `PHPNomad\Di\Interfaces\CanReset`.
+- Nothing outside container wiring builds the class with `new`. A class that ordinary code builds lives
+  for one call, so its state goes away with it. A `new` inside an initializer, a composition root, or a
+  closure passed to a container `bind*()` call is wiring, so it does not count.
+- The class is not an initializer, a composition root, a registry, an exempt type, or platform code.
+
+It skips `static` and `readonly` properties, properties typed as the container, and any property that a
+`finally` block puts back, because that value cannot outlive the call.
+
+Some state is meant to live for the whole process, such as a bounded cache of a value that is the same
+for every request, or a warn-once flag. Keep it and say why, on the line the rule reports:
+
+```php
+// @phpstan-ignore phpnomad.runtime.unresettableState (the schema is the same for every request)
+$this->schema ??= $this->loader->load();
+```
+
+#### Request handling in a worker
+
+The other new rules catch request handling that worked only because php-fpm starts a fresh process for
+each request.
+
+- `exit` and `die` stop the worker, not the request. Return a `Response` instead.
+- `Request::fromGlobals()` and `new Request()` read PHP's globals, which a worker does not refill for each
+  request. Inject `PHPNomad\Http\Interfaces\Request`, which the platform binds per request.
+- A worker platform binds `Request` and `Response` to pass-through objects that follow the request in
+  progress. A service the container builds during boot can receive the boot-time object instead and keep
+  it, so `capturedHttpMessage` reports any kept `Request` or `Response`. Controllers are exempt, because
+  routers build them when they first dispatch. So is a class that ordinary code builds with `new` for one
+  request.
+- A type or `instanceof` that names your concrete `Response` rejects the pass-through object, so
+  `concreteHttpMessage` asks for the interface. Call `getResponse()` on the `Response` interface when you
+  must reach the object underneath.
+- `register_shutdown_function()` runs when the worker stops, not when the request ends. Queue the work
+  in a `CanReset` service and let the platform run it after each response.
+
+Code outside a class, such as a front controller or a CLI script, may call `exit`. The platform layer,
+which owns the process, may do all of the above.
 
 #### Fixing a finding
 
@@ -183,6 +242,12 @@ parameters:
         checkMutableStaticProperties: true
         checkStaticVariables: true
         checkRequestGlobals: true
+        checkUnresettableState: true
+        checkExit: true
+        checkRequestConstruction: true   # requestFromGlobals and newRequest
+        checkCapturedHttpMessages: true
+        checkConcreteHttpMessages: true
+        checkLifecycleFunctions: true
         platformNamespaces:        # fnmatch patterns, matched against "\Your\Namespace\"
             - '*\Integration\*'
             - '*\Platform\*'
@@ -193,10 +258,41 @@ parameters:
         containerTypes:            # property types that count as "the container"
             - PHPNomad\Di\Interfaces\InstanceProvider
             - Psr\Container\ContainerInterface
+        exemptTypes:               # unresettableState skips these types and their subtypes
+            - PHPNomad\Datastore\Interfaces\DataModel
+            - PHPNomad\Events\Interfaces\Event
+            - PHPNomad\Tasks\Interfaces\Task
+            - PHPNomad\Console\Interfaces\Command
+            - PHPNomad\Http\Interfaces\Request
+            - PHPNomad\Http\Interfaces\Response
+            - PHPNomad\Facade\Abstracts\Facade
+            - Throwable
+            - PHPNomad\Events\Interfaces\EventStrategy
+            - PHPNomad\Events\Interfaces\ActionBindingStrategy
+            - PHPNomad\Console\Interfaces\ConsoleStrategy
+            - PHPNomad\Rest\Interfaces\RestStrategy
+        compositionRoots:          # classes that wire the container, so their "new" calls are wiring
+            - '*Application'
+            - '*Bootstrapper'
+        registryClasses:           # registries that boot fills and requests only read
+            - '*Registry'
+        lifecycleFunctions:
+            - register_shutdown_function
+            - fastcgi_finish_request
+            - frankenphp_finish_request
+            - frankenphp_handle_request
 ```
 
 Setting a list replaces the default list, so repeat the defaults you still want. An exempt class skips
-all three rules and the `global` keyword rule.
+every runtime rule and the `global` keyword rule.
+
+The strategies in `exemptTypes` hold registries that boot fills. If your own `RestStrategy` keeps
+per-request state, such as the path of the request in progress, remove that type from the list or
+implement `CanReset` on the strategy anyway.
+
+The platform namespace patterns match a segment anywhere in the namespace. A domain module named
+`Platform`, such as `App\Platform\Service\Storage`, counts as platform code and skips every runtime rule.
+Narrow `platformNamespaces` to your real platform namespaces when that happens.
 
 To run only these rules, ignore the auto-loaded extension and include the one file:
 
