@@ -14,7 +14,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  * Stack Elevator: the Core layer holds pure business concepts and must
  * stay framework-agnostic. Core code must not import or reference
  * Service-layer or Platform-layer symbols — dependencies only point
- * upward (Platform → Service → Core).
+ * toward Core (Platform → Service → Core).
  *
  * @implements Rule<Node>
  */
@@ -68,7 +68,7 @@ class CoreLayerPurityRule implements Rule
 
                 if ($targetLayer === StackLayer::Service) {
                     $errors[] = RuleErrorBuilder::message(sprintf(
-                        'Core layer must not depend on the Service layer: %s is Service-layer code. Stack Elevator: dependencies only point upward (Platform → Service → Core). Move the abstraction into Core or invert the dependency.',
+                        'Core layer must not depend on the Service layer: %s is Service-layer code. Stack Elevator: dependencies only point toward Core (Platform → Service → Core). Move the abstraction into Core or invert the dependency.',
                         $target
                     ))
                         ->identifier('phpnomad.stackElevator.coreDependsOnService')
@@ -76,7 +76,7 @@ class CoreLayerPurityRule implements Rule
                         ->build();
                 } elseif ($targetLayer === StackLayer::Platform) {
                     $errors[] = RuleErrorBuilder::message(sprintf(
-                        'Core layer must not depend on the Platform layer: %s is Platform-layer code. Stack Elevator: dependencies only point upward (Platform → Service → Core). Define a Core contract and implement it in the Platform layer.',
+                        'Core layer must not depend on the Platform layer: %s is Platform-layer code. Stack Elevator: dependencies only point toward Core (Platform → Service → Core). Define a Core contract and implement it in the Platform layer.',
                         $target
                     ))
                         ->identifier('phpnomad.stackElevator.coreDependsOnPlatform')
@@ -89,7 +89,7 @@ class CoreLayerPurityRule implements Rule
 
             if ($this->resolver->matchesAnyPrefix($target, $this->denylist)) {
                 $errors[] = RuleErrorBuilder::message(sprintf(
-                    'Core layer must stay framework-agnostic: %s is denylisted for Core code by the Stack Elevator configuration (phpNomadStackElevator.coreDenylist). Wrap it behind a Core contract implemented in a lower layer.',
+                    'Core layer must stay framework-agnostic: %s is denylisted for Core code by the Stack Elevator configuration (phpNomadStackElevator.coreDenylist). Wrap it behind a Core contract implemented in Service or Platform.',
                     $target
                 ))
                     ->identifier('phpnomad.stackElevator.coreDenylist')
