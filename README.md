@@ -222,7 +222,7 @@ container-managed `CanReset` object. Each identifier above can also be ignored o
 Enforces the Stack Elevator doctrine (Novatorius coding standards KB:
 `initiatives-nomadic-development-coding-standards-the-stack-elevator`): code is layered Core (pure business
 concepts) → Service (implementation logic) → Platform (system integration), and dependencies only
-point upward (Platform → Service → Core). Layers are marked by namespace segments; because a layer
+point toward Core (Platform → Service → Core). Layers are marked by namespace segments; because a layer
 name can also appear as a domain name (e.g. `Novatorius\Quartermaster\Platform\Core\...`), the
 **last** matching segment in a namespace determines its layer.
 

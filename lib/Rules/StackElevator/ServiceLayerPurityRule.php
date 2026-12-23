@@ -13,7 +13,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 /**
  * Stack Elevator: the Service layer implements business logic without
  * knowing which platform it runs on. Service code must not import or
- * reference Platform-layer symbols — dependencies only point upward
+ * reference Platform-layer symbols — dependencies only point toward Core
  * (Platform → Service → Core).
  *
  * @implements Rule<Node>
@@ -66,7 +66,7 @@ class ServiceLayerPurityRule implements Rule
             if ($this->resolver->isUnderRoots($target)) {
                 if ($this->resolver->layerOfSymbol($target) === StackLayer::Platform) {
                     $errors[] = RuleErrorBuilder::message(sprintf(
-                        'Service layer must not depend on the Platform layer: %s is Platform-layer code. Stack Elevator: dependencies only point upward (Platform → Service → Core). Define a Core contract and let the Platform layer implement it.',
+                        'Service layer must not depend on the Platform layer: %s is Platform-layer code. Stack Elevator: dependencies only point toward Core (Platform → Service → Core). Define a Core contract and let the Platform layer implement it.',
                         $target
                     ))
                         ->identifier('phpnomad.stackElevator.serviceDependsOnPlatform')

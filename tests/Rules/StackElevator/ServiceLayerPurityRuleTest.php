@@ -43,7 +43,7 @@ class ServiceLayerPurityRuleTest extends RuleTestCase
     private static function platformMessage(string $symbol): string
     {
         return sprintf(
-            'Service layer must not depend on the Platform layer: %s is Platform-layer code. Stack Elevator: dependencies only point upward (Platform → Service → Core). Define a Core contract and let the Platform layer implement it.',
+            'Service layer must not depend on the Platform layer: %s is Platform-layer code. Stack Elevator: dependencies only point toward Core (Platform → Service → Core). Define a Core contract and let the Platform layer implement it.',
             $symbol
         );
     }
